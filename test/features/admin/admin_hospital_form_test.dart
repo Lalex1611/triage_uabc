@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sistema_triage/features/admin/data/repositories/admin_repository.dart';
@@ -14,6 +16,12 @@ class _FakeRepository extends AdminRepository {
 
   /// Lo que devolvió la ruta del formulario al cerrarse
   Object? popResult;
+
+  /// Si está puesto, el guardado espera a que se complete (formulario ocupado)
+  Completer<void>? gate;
+
+  /// Veces que se abrió el mapa
+  int pickCalls = 0;
 
   @override
   Future<String> saveHospital({
@@ -36,6 +44,7 @@ class _FakeRepository extends AdminRepository {
       'lat': latitude,
       'lng': longitude,
     };
+    await gate?.future;
     return id ?? 'nuevo';
   }
 }
@@ -66,7 +75,10 @@ Future<_FakeRepository> _pump(
                         child: AdminHospitalForm(
                           repository: repo,
                           hospital: hospital,
-                          pickLocation: (_, _, _) async => pickResult,
+                          pickLocation: (_, _, _) async {
+                            repo.pickCalls++;
+                            return pickResult;
+                          },
                         ),
                       ),
                     ),
@@ -91,6 +103,14 @@ void _expectClosedOverHome(_FakeRepository repo) {
   expect(find.text('Inicio'), findsOneWidget);
   expect(repo.popResult, isTrue);
 }
+
+const _withLocation = AdminHospital(
+  id: 'h1',
+  name: 'Hospital Ángeles',
+  isActive: true,
+  latitude: 32.5,
+  longitude: -117,
+);
 
 void main() {
   testWidgets('los seguros se eligen con casillas y la ubicación en el mapa', (
@@ -178,6 +198,82 @@ void main() {
 
     _expectClosedOverHome(repo);
     expect(repo.saved!['kind'], isNull);
+  });
+
+  testWidgets('mientras guarda, la ubicación no se puede elegir ni quitar', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      hospital: _withLocation,
+      pickResult: (lat: 1, lng: 1),
+    );
+    expect(find.text('Quitar ubicación'), findsOneWidget);
+
+    repo.gate = Completer<void>();
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pump();
+
+    expect(find.text('Quitar ubicación'), findsNothing);
+    await tester.tap(find.text('Ubicación guardada'));
+    await tester.pump();
+    expect(repo.pickCalls, 0);
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    _expectClosedOverHome(repo);
+    expect(repo.saved!['lat'], 32.5);
+  });
+
+  testWidgets('si al terminar de guardar hay otra ruta encima, solo se cierra '
+      'el formulario', (tester) async {
+    final repo = await _pump(tester, hospital: _withLocation);
+
+    repo.gate = Completer<void>();
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pump();
+
+    // Otra ruta (p. ej. el mapa) queda encima del formulario mientras guarda
+    unawaited(
+      Navigator.of(tester.element(find.byType(AdminHospitalForm))).push(
+        MaterialPageRoute<Object?>(
+          builder: (_) => const Scaffold(body: Text('Mapa encima')),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    repo.gate!.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // La ruta de encima sigue y no recibió el resultado; el formulario se quitó
+    expect(find.text('Mapa encima'), findsOneWidget);
+    expect(find.byType(AdminHospitalForm, skipOffstage: false), findsNothing);
+    expect(repo.popResult, isTrue);
+
+    Navigator.of(tester.element(find.text('Mapa encima'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Inicio'), findsOneWidget);
+  });
+
+  testWidgets('las casillas se marcan con el lector de pantalla', (
+    tester,
+  ) async {
+    final repo = await _pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'Hospital Nuevo');
+
+    tester.semantics.tap(find.semantics.byLabel('IMSS'));
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('IMSS')),
+      isSemantics(isChecked: true, hasCheckedState: true, hasTapAction: true),
+    );
+
+    await tester.tap(find.text('Crear hospital'));
+    await tester.pumpAndSettle();
+    expect(repo.saved!['insurance'], ['IMSS']);
   });
 
   test('tipos de recepción y su etiqueta en el encabezado del médico', () {
