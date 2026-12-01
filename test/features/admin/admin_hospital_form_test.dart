@@ -12,6 +12,9 @@ class _FakeRepository extends AdminRepository {
 
   Map<String, Object?>? saved;
 
+  /// Lo que devolvió la ruta del formulario al cerrarse
+  Object? popResult;
+
   @override
   Future<String> saveHospital({
     String? id,
@@ -46,21 +49,47 @@ Future<_FakeRepository> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = _FakeRepository();
+  // El formulario se abre encima de un inicio que se queda, como la hoja real
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(extensions: const [TriageRoleTheme.admin]),
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: AdminHospitalForm(
-            repository: repo,
-            hospital: hospital,
-            pickLocation: (_, _, _) async => pickResult,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () async {
+                repo.popResult = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      body: SingleChildScrollView(
+                        child: AdminHospitalForm(
+                          repository: repo,
+                          hospital: hospital,
+                          pickLocation: (_, _, _) async => pickResult,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Inicio'),
+            ),
           ),
         ),
       ),
     ),
   );
+  await tester.tap(find.text('Inicio'));
+  await tester.pumpAndSettle();
   return repo;
+}
+
+/// Tras guardar, solo se cierra la ruta del formulario y devuelve `true`
+void _expectClosedOverHome(_FakeRepository repo) {
+  expect(find.byType(AdminHospitalForm), findsNothing);
+  expect(find.text('Inicio'), findsOneWidget);
+  expect(repo.popResult, isTrue);
 }
 
 void main() {
@@ -85,6 +114,7 @@ void main() {
     await tester.tap(find.text('Crear hospital'));
     await tester.pumpAndSettle();
 
+    _expectClosedOverHome(repo);
     expect(repo.saved, {
       'id': null,
       'name': 'Hospital Nuevo',
@@ -124,6 +154,7 @@ void main() {
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
 
+    _expectClosedOverHome(repo);
     expect(repo.saved!['insurance'], ['GNP', 'Seguro Antiguo']);
     expect(repo.saved!['lat'], isNull);
     expect(repo.saved!['kind'], HospitalReceptionKind.pediatria);
