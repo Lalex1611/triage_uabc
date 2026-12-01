@@ -89,7 +89,7 @@ void main() {
         'paramedic_count': 2,
       });
       expect(a.label, 'CRT-101 · Ambulancia');
-      expect(a.summary, '2 paramédicos asignados');
+      expect(a.summary, '2 paramédicos activos');
     });
   });
 

@@ -78,11 +78,12 @@ class AdminAmbulanceUnit {
     return type.isEmpty ? numeroEconomico : '$numeroEconomico · $type';
   }
 
+  /// Resume [paramedicCount]: solo cuenta los paramédicos activos
   String get summary => paramedicCount == 0
-      ? 'Sin paramédicos asignados'
+      ? 'Sin paramédicos activos'
       : paramedicCount == 1
-      ? '1 paramédico asignado'
-      : '$paramedicCount paramédicos asignados';
+      ? '1 paramédico activo'
+      : '$paramedicCount paramédicos activos';
 
   bool matches(String query) {
     final q = query.trim().toLowerCase();

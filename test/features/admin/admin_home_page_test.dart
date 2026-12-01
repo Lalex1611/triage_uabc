@@ -192,7 +192,7 @@ void main() {
     await tester.tap(find.text('Ambulancias'));
     await tester.pumpAndSettle();
     expect(find.text('CRT-101'), findsOneWidget);
-    expect(find.text('Sin paramédicos asignados'), findsOneWidget);
+    expect(find.text('Sin paramédicos activos'), findsOneWidget);
     expect(find.text('+ Nueva unidad'), findsOneWidget);
   });
 
