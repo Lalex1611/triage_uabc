@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sistema_triage/features/admin/data/repositories/admin_repository.dart';
@@ -12,6 +14,9 @@ class _FakeRepository extends AdminRepository {
   _FakeRepository() : super(client: null);
 
   Map<String, Object?>? saved;
+
+  /// Si está puesto, el guardado espera a que se complete (formulario ocupado)
+  Completer<void>? gate;
 
   @override
   Future<String> saveAmbulanceUnit({
@@ -33,6 +38,7 @@ class _FakeRepository extends AdminRepository {
       'responsible': responsibleId,
       'members': memberIds,
     };
+    await gate?.future;
     return id ?? 'nueva';
   }
 }
@@ -235,6 +241,31 @@ void main() {
     await _tap(tester, 'Guardar cambios');
     expect(repo.saved!['members'], isNull);
     expect(repo.saved!['responsible'], 'p3');
+  });
+
+  testWidgets('mientras guarda, «Agregar» y «Vaciar unidad» no abren nada', (
+    tester,
+  ) async {
+    final repo = await _pump(tester, unit: _unit);
+    repo.gate = Completer<void>();
+    await tester.ensureVisible(find.text('Guardar cambios'));
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Agregar'));
+    await tester.tap(find.text('Agregar'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Agregar paramédico'), findsNothing);
+
+    await tester.ensureVisible(find.text('Vaciar unidad'));
+    await tester.tap(find.text('Vaciar unidad'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('¿Vaciar la unidad?'), findsNothing);
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminAmbulanceForm), findsNothing);
+    expect(repo.saved!['members'], isNull);
   });
 
   testWidgets('un responsable inactivo no se muestra ni se envía', (
