@@ -63,6 +63,7 @@ corregir algo se crea una nueva.
 | 41 | `20261130230000_admin_update_user_checks.sql` | admin_update_user rechaza un usuario nulo, cierra las sesiones en cada desactivación y bloquea las unidades antes que el perfil |
 | 42 | `20261130240000_super_admin_no_ban.sql` | El super administrador no se puede bloquear (ban) en Supabase Auth, ni desde el panel ni con la llave de servicio; desbloquearlo sí |
 | 43 | `20261130250000_ambulance_unit_save_integrity.sql` | Guardar unidad bloquea unidades y perfiles en orden fijo, valida con los perfiles bloqueados, no agrega personal a una unidad inactiva y el responsable solo puede ser un paramédico de la unidad |
+| 44 | `20261130260000_super_admin_confirm_email.sql` | setup_super_admin confirma el correo del super administrador si faltaba, sin tocar su contraseña |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
@@ -255,3 +256,4 @@ administrador).
 | 2026-11-30 | 41 (`20261130230000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 42 (`20261130240000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 43 (`20261130250000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 44 (`20261130260000`) | Supabase local de Munin0 (`migration up`) |

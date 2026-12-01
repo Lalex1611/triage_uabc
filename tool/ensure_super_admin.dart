@@ -10,7 +10,8 @@
 // Se puede correr cuantas veces sea necesario:
 //   * si la cuenta no existe, la crea (correo ya confirmado) y la marca como
 //     super administrador;
-//   * si ya existe, no cambia su contraseña; solo verifica la marca;
+//   * si ya existe, no cambia su contraseña; verifica la marca y confirma el
+//     correo si faltaba (setup_super_admin);
 //   * si ya hay OTRO super administrador, se detiene sin reemplazarlo.
 //
 // La llave de servicio salta todos los permisos: solo va en el .env de quien
@@ -164,7 +165,7 @@ Future<({bool missingAccount, String message})> _setup(
   if (res.status == 404 || message.contains('setup_super_admin')) {
     _fail(
       'Falta aplicar las migraciones del super administrador '
-      '(#31 y #34) en este proyecto.\n$message',
+      '(#31, #34 y #44) en este proyecto.\n$message',
     );
   }
   _fail('No se pudo marcar como super administrador: $message');
