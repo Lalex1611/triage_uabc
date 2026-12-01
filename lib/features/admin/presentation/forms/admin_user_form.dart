@@ -73,11 +73,11 @@ class _AdminUserFormState extends State<AdminUserForm>
 
   late AdminAssignableRole? _role =
       widget.user?.role ?? AdminAssignableRole.medico;
-  late String? _hospitalId = _activeHospitals
+  late String? _hospitalId = _hospitalOptions
       .where((h) => h.id == widget.user?.hospitalId)
       .firstOrNull
       ?.id;
-  late String? _unitId = _activeUnits
+  late String? _unitId = _unitOptions
       .where((u) => u.id == widget.user?.ambulanceUnitId)
       .firstOrNull
       ?.id;
@@ -88,11 +88,16 @@ class _AdminUserFormState extends State<AdminUserForm>
 
   bool get _isNew => widget.user == null;
 
-  List<AdminHospital> get _activeHospitals =>
-      widget.hospitals.where((h) => h.isActive).toList();
+  /// Activos más el hospital actual del usuario aunque esté inactivo, para
+  /// poder editarlo (desactivarlo, renombrarlo) sin cambiarle el hospital
+  List<AdminHospital> get _hospitalOptions => widget.hospitals
+      .where((h) => h.isActive || h.id == widget.user?.hospitalId)
+      .toList();
 
-  List<AdminAmbulanceUnit> get _activeUnits =>
-      widget.units.where((u) => u.isActive).toList();
+  /// Activas más la unidad actual del usuario aunque esté inactiva
+  List<AdminAmbulanceUnit> get _unitOptions => widget.units
+      .where((u) => u.isActive || u.id == widget.user?.ambulanceUnitId)
+      .toList();
 
   @override
   void dispose() {
@@ -166,10 +171,13 @@ class _AdminUserFormState extends State<AdminUserForm>
     }
   }
 
+  static String _unitLabel(AdminAmbulanceUnit u) =>
+      u.isActive ? u.label : '${u.label} (inactiva)';
+
   @override
   Widget build(BuildContext context) {
-    final hospitals = _activeHospitals;
-    final units = _activeUnits;
+    final hospitals = _hospitalOptions;
+    final units = _unitOptions;
     return Padding(
       padding: adminSheetPadding,
       child: Form(
@@ -233,8 +241,10 @@ class _AdminUserFormState extends State<AdminUserForm>
                   label: 'Hospital donde trabaja',
                   hint: 'Elige un hospital',
                   options: [for (final h in hospitals) h.id],
-                  optionLabel: (id) =>
-                      hospitals.firstWhere((h) => h.id == id).name,
+                  optionLabel: (id) {
+                    final h = hospitals.firstWhere((h) => h.id == id);
+                    return h.isActive ? h.name : '${h.name} (inactivo)';
+                  },
                   value: _hospitalId,
                   onChanged: (id) => setState(() => _hospitalId = id),
                   validator: (id) =>
@@ -256,7 +266,7 @@ class _AdminUserFormState extends State<AdminUserForm>
                   options: [null, for (final u in units) u.id],
                   optionLabel: (id) => id == null
                       ? 'Sin unidad por ahora'
-                      : units.firstWhere((u) => u.id == id).label,
+                      : _unitLabel(units.firstWhere((u) => u.id == id)),
                   value: _unitId,
                   onChanged: (id) => setState(() => _unitId = id),
                 ),

@@ -54,6 +54,7 @@ corregir algo se crea una nueva.
 | 32 | `20261130140000_hospital_reception_kinds.sql` | Más tipos de recepción de hospital (especialidades, pediatría, ginecobstetricia, traumatología, cardiología, quemados, salud mental) |
 | 33 | `20261130150000_ambulance_unit_details.sql` | Placas, equipamiento, responsable y personal de cada ambulancia; la unidad del paramédico pasa a ser opcional |
 | 34 | `20261130160000_super_admin_bootstrap.sql` | Permite crear el super administrador con `tool/ensure_super_admin.dart` (se puede repetir; nunca reemplaza a otro) |
+| 35 | `20261130170000_admin_keep_inactive_assignment.sql` | Al editar un médico o paramédico se conserva su hospital o unidad aunque esté inactivo; uno nuevo o distinto sigue debiendo estar activo |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
@@ -237,3 +238,4 @@ administrador).
 | 2026-11-30 | 32 (`20261130140000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 33 (`20261130150000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 34 (`20261130160000`) | Supabase local de Munin0 (`migration up`); super admin local pasó de `admin@triage.test` a `superadmin@triage.mx` |
+| 2026-11-30 | 35 (`20261130170000`) | Supabase local de Munin0 (`migration up`) |
