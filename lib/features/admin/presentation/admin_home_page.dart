@@ -81,6 +81,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
   bool _loading = true;
   String? _error;
 
+  /// Solo la carga más reciente actualiza la pantalla
+  int _loadId = 0;
+
   /// Ancho máximo del contenido en pantallas anchas
   static const double _maxContentWidth = 640;
 
@@ -106,6 +109,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
   }
 
   Future<void> _load() async {
+    final id = ++_loadId;
+    bool isLatest() => mounted && id == _loadId;
     setState(() {
       _loading = true;
       _error = null;
@@ -116,16 +121,16 @@ class _AdminHomePageState extends State<AdminHomePage> {
         _repo.fetchHospitals(),
         _repo.fetchAmbulanceUnits(),
       ]);
-      if (!mounted) return;
+      if (!isLatest()) return;
       setState(() {
         _users = results[0] as List<AdminUser>;
         _hospitals = results[1] as List<AdminHospital>;
         _units = results[2] as List<AdminAmbulanceUnit>;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = AdminRepository.errorMessage(e));
+      if (isLatest()) setState(() => _error = AdminRepository.errorMessage(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (isLatest()) setState(() => _loading = false);
     }
   }
 
