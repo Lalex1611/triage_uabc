@@ -32,6 +32,11 @@ class TriageColors {
   static const Color hospitalAccent = Color(0xFF1D71B8);
   static const Color hospitalSoft = Color(0xFFEFF6FC);
 
+  // Rol: Administración (no está en Figma; gris pizarra para no confundirse
+  // con campo ni hospital)
+  static const Color adminAccent = Color(0xFF334155);
+  static const Color adminSoft = Color(0xFFF1F4F8);
+
   // Señal
   static const Color success = Color(0xFF0F9D58);
   static const Color successBackground = Color(0xFFE6F6EC);
@@ -314,6 +319,9 @@ class TriageShadows {
   ];
   static const List<BoxShadow> hospitalButton = [
     BoxShadow(color: Color(0x401D71B8), offset: Offset(0, 3), blurRadius: 3),
+  ];
+  static const List<BoxShadow> adminButton = [
+    BoxShadow(color: Color(0x40334155), offset: Offset(0, 3), blurRadius: 3),
   ];
   static const List<BoxShadow> successButton = [
     BoxShadow(color: Color(0x400F9D58), offset: Offset(0, 3), blurRadius: 3),

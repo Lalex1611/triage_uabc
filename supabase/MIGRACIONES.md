@@ -49,10 +49,33 @@ corregir algo se crea una nueva.
 | 27 | `20261125140000_offline_retry_and_photo_access.sql` | Validación de fotos por paciente y aviso de adjuntos retirados durante un reintento |
 | 28 | `20261125150000_offline_incident_photo_and_account_guards.sql` | Impide restaurar fotos retiradas con una carga tardía o una lista anterior y verifica el perfil al reanudar la captura |
 | 29 | `20261125160000_incident_photo_path_updates.sql` | Cambia las fotos de incidentes por ruta y bloquea el reemplazo directo de la lista desde la API |
+| 30 | `20261130120000_admin_user_management.sql` | Panel de administración: alta y edición de usuarios (médicos, paramédicos y admins), contraseñas, hospitales y ambulancias |
+| 31 | `20261130130000_super_admin.sql` | Super administrador protegido: gestiona admins; los admins gestionan médicos, paramédicos, hospitales y ambulancias |
+| 32 | `20261130140000_hospital_reception_kinds.sql` | Más tipos de recepción de hospital (especialidades, pediatría, ginecobstetricia, traumatología, cardiología, quemados, salud mental) |
+| 33 | `20261130150000_ambulance_unit_details.sql` | Placas, equipamiento, responsable y personal de cada ambulancia; la unidad del paramédico pasa a ser opcional |
+| 34 | `20261130160000_super_admin_bootstrap.sql` | Permite crear el super administrador con `tool/ensure_super_admin.dart` (se puede repetir; nunca reemplaza a otro) |
+| 35 | `20261130170000_admin_keep_inactive_assignment.sql` | Al editar un médico o paramédico se conserva su hospital o unidad aunque esté inactivo; uno nuevo o distinto sigue debiendo estar activo |
+| 36 | `20261130180000_super_admin_guard_without_jwt.sql` | La protección del super administrador también aplica desde el SQL Editor y la llave de servicio (sin JWT): no se le puede quitar la marca, desactivar ni cambiar de rol |
+| 37 | `20261130190000_admin_password_reset_lock.sql` | El cambio de contraseña desde el panel bloquea el perfil antes de comprobar el rol, para que no gane una carrera contra un ascenso a administrador |
+| 38 | `20261130200000_admin_password_reset_own_sessions.sql` | Al cambiar la contraseña propia desde el panel se cierran las demás sesiones y solo se conserva la actual |
+| 39 | `20261130210000_unit_responsible_on_deactivate.sql` | Si se desactiva al paramédico responsable de una unidad, deja de ser responsable pero sigue en su personal; limpia los casos existentes |
+| 40 | `20261130220000_admin_password_byte_limit.sql` | La contraseña de las RPC del panel se limita a 72 bytes (lo que usa bcrypt) en lugar de 72 caracteres |
+| 41 | `20261130230000_admin_update_user_checks.sql` | admin_update_user rechaza un usuario nulo, cierra las sesiones en cada desactivación y bloquea las unidades antes que el perfil |
+| 42 | `20261130240000_super_admin_no_ban.sql` | El super administrador no se puede bloquear (ban) en Supabase Auth, ni desde el panel ni con la llave de servicio; desbloquearlo sí |
+| 43 | `20261130250000_ambulance_unit_save_integrity.sql` | Guardar unidad bloquea unidades y perfiles en orden fijo, valida con los perfiles bloqueados, no agrega personal a una unidad inactiva y el responsable solo puede ser un paramédico de la unidad |
+| 44 | `20261130260000_super_admin_confirm_email.sql` | setup_super_admin confirma el correo del super administrador si faltaba, sin tocar su contraseña |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
 hasta que se actualicen.
+
+La #30 crea las cuentas insertando en `auth.users` y `auth.identities` desde RPC
+solo para admin, igual que `seed.sql`. Si una actualización de Supabase Auth
+cambia esas tablas, revisa `admin_create_user` antes de aplicarla.
+
+La #31 convierte al admin activo más antiguo en super administrador. Si el
+proyecto no tiene ningún admin, sigue los pasos de
+[Primer super administrador](#primer-super-administrador-proyecto-en-la-nube).
 
 Antes de aplicar #26 en una instalación con capturas pendientes, comprueba si
 hay reintentos de fotos de incidentes. Si alguna ruta ya se retiró, concilia el
@@ -174,8 +197,63 @@ npx supabase migration repair --status applied <versión> [<versión> ...]
 Sin CLI: en el dashboard → **SQL Editor**, pegar cada archivo pendiente y dar
 **Run**, uno por uno y en orden (este método no deja registro).
 
+## Primer super administrador (proyecto en la nube)
+
+El super administrador es la única cuenta protegida del sistema: nadie más
+puede editarla, desactivarla ni eliminarla, y es la única que da de alta,
+modifica y desactiva administradores. En local lo crea `seed.sql`
+(`superadmin@triage.mx`); en la nube no hay seed, así que se crea con el script
+`tool/ensure_super_admin.dart`, que lee los datos de un archivo `.env`.
+
+1. Aplica todas las migraciones (Opción B), incluidas la #31 y la #34.
+2. Crea un archivo para la nube a partir de la plantilla (no se sube a git):
+
+   ```bash
+   cp .env.example .env.nube
+   ```
+
+   y llénalo:
+   - `SUPABASE_URL`: **Project Settings → API → Project URL**.
+   - `SUPABASE_SERVICE_ROLE_KEY`: **Project Settings → API Keys**, la llave
+     `service_role` (o la *secret key* `sb_secret_…`). **Nunca** la anon /
+     publishable.
+   - `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` y `SUPER_ADMIN_NAME`.
+3. Ejecuta, desde la raíz del proyecto:
+
+   ```bash
+   dart run tool/ensure_super_admin.dart .env.nube
+   ```
+
+   Debe terminar con `Listo. Ya puedes iniciar sesión en la app con …`.
+4. Entra a la app con esa cuenta: abre el panel de administración.
+
+El script se puede correr cuantas veces sea necesario: si la cuenta ya existe no
+cambia su contraseña, y si ya hay **otro** super administrador se detiene sin
+crear nada. Sin el script, el mismo resultado se logra a mano: crea la cuenta en
+**Authentication → Users → Add user** (con **Auto Confirm User**) y ejecuta en
+el **SQL Editor** `select public.setup_super_admin('correo@dominio.mx');`.
+
+Recomendado: en **Authentication → Sign In / Providers**, desactiva **Allow new
+users to sign up**. La app no usa el registro abierto (las cuentas las crea el
+administrador).
+
 ## Historial de aplicación
 
 | Fecha | Migraciones | Quién |
 |-------|-------------|-------|
 | 2026-11-21 | 18 a 21 (`20261119120000` a `20261120140000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 30 (`20261130120000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 31 (`20261130130000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 32 (`20261130140000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 33 (`20261130150000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 34 (`20261130160000`) | Supabase local de Munin0 (`migration up`); super admin local pasó de `admin@triage.test` a `superadmin@triage.mx` |
+| 2026-11-30 | 35 (`20261130170000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 36 (`20261130180000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 37 (`20261130190000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 38 (`20261130200000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 39 (`20261130210000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 40 (`20261130220000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 41 (`20261130230000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 42 (`20261130240000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 43 (`20261130250000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 44 (`20261130260000`) | Supabase local de Munin0 (`migration up`) |

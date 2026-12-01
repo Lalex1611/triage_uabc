@@ -21,9 +21,13 @@ class IncidentLocationMapDialog extends StatefulWidget {
     this.title = 'Ubicación del incidente',
     this.placeLabel,
     this.placeLookup,
+    this.pinHint = 'El pin marca el punto del incidente',
   });
 
   final LatLng initial;
+
+  /// Indicación bajo «Mueve el mapa para ajustar» (también se usa para hospitales)
+  final String pinHint;
 
   /// Solo ver: mapa fijo, sin «Centrar» ni botón de confirmar
   final bool readOnly;
@@ -42,13 +46,20 @@ class IncidentLocationMapDialog extends StatefulWidget {
     required double lat,
     required double lng,
     String? placeLabel,
+    String? pinHint,
   }) {
     return showDialog<LatLng>(
       context: context,
-      builder: (ctx) => IncidentLocationMapDialog(
-        initial: LatLng(lat, lng),
-        placeLabel: placeLabel,
-      ),
+      builder: (ctx) => pinHint == null
+          ? IncidentLocationMapDialog(
+              initial: LatLng(lat, lng),
+              placeLabel: placeLabel,
+            )
+          : IncidentLocationMapDialog(
+              initial: LatLng(lat, lng),
+              placeLabel: placeLabel,
+              pinHint: pinHint,
+            ),
     );
   }
 
@@ -231,9 +242,7 @@ class _IncidentLocationMapDialogState extends State<IncidentLocationMapDialog> {
                               title: readOnly
                                   ? widget.title
                                   : 'Mueve el mapa para ajustar',
-                              subtitle: readOnly
-                                  ? null
-                                  : 'El pin marca el punto del incidente',
+                              subtitle: readOnly ? null : widget.pinHint,
                             ),
                           ),
                         ),

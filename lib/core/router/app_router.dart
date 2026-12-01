@@ -4,6 +4,7 @@ import 'package:sistema_triage/features/paramedico/presentation/offline/offline_
 import 'package:go_router/go_router.dart';
 import 'package:sistema_triage/core/config/supabase_env.dart';
 import 'package:sistema_triage/core/session/auth_gate.dart';
+import 'package:sistema_triage/features/admin/presentation/admin_home_page.dart';
 import 'package:sistema_triage/features/auth/domain/user_role.dart';
 import 'package:sistema_triage/features/auth/presentation/login/login_screen.dart';
 import 'package:sistema_triage/features/consulta_externa/domain/consulta_lookup_result.dart';
@@ -108,6 +109,7 @@ final GoRouter appRouter = GoRouter(
         return MedicoPatientDetailsFlowPage(patientId: id);
       },
     ),
+    GoRoute(path: '/admin', builder: (context, state) => const AdminHomePage()),
     GoRoute(
       path: '/consulta-externa',
       builder: (context, state) => const ConsultaInputScreen(),
@@ -160,6 +162,10 @@ String? _redirect(BuildContext context, GoRouterState state) {
     }
     if ((loc == '/medico' || loc.startsWith('/medico/')) &&
         role != AppUserRole.medico) {
+      return role.homePath;
+    }
+    if ((loc == '/admin' || loc.startsWith('/admin/')) &&
+        role != AppUserRole.admin) {
       return role.homePath;
     }
   }

@@ -43,14 +43,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // El tema de rol sigue a la sesión: azul para médico, rojo para el resto
+    // El tema de rol sigue a la sesión: azul para médico, pizarra para admin,
+    // rojo para el resto
     return ListenableBuilder(
       listenable: AuthGate.instance,
-      builder: (context, _) => _buildApp(
-        AuthGate.instance.role == AppUserRole.medico
-            ? TriageRoleTheme.hospital
-            : TriageRoleTheme.paramedic,
-      ),
+      builder: (context, _) => _buildApp(switch (AuthGate.instance.role) {
+        AppUserRole.medico => TriageRoleTheme.hospital,
+        AppUserRole.admin => TriageRoleTheme.admin,
+        _ => TriageRoleTheme.paramedic,
+      }),
     );
   }
 

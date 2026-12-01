@@ -14,6 +14,7 @@ export 'package:sistema_triage/core/theme/triage_tone.dart';
 // Dominio compartido y su apariencia
 export 'package:sistema_triage/core/theme/patient_lifecycle_status_style.dart';
 export 'package:sistema_triage/core/theme/triage_level_style.dart';
+export 'package:sistema_triage/shared/domain/hospital_reception_kind.dart';
 export 'package:sistema_triage/shared/domain/patient_lifecycle_status.dart';
 export 'package:sistema_triage/shared/domain/triage_level.dart';
 

@@ -2,6 +2,7 @@
 -- NO correr en el proyecto remoto: crea usuarios con contraseña conocida.
 --
 -- Usuarios (contraseña de todos: Triage123!)
+--   superadmin@triage.mx     super administrador (cuenta protegida; mismos datos que el .env local)
 --   admin@triage.test        admin
 --   paramedico1@triage.test  paramedico · unidad CRT-101
 --   paramedico2@triage.test  paramedico · unidad CRT-102
@@ -48,7 +49,8 @@ from (values
   ('a0000000-0000-0000-0000-000000000003'::uuid, 'paramedico2@triage.test', 'Ana Castillo'),
   ('a0000000-0000-0000-0000-000000000004'::uuid, 'medico1@triage.test',     'Dra. Sofía Ramírez'),
   ('a0000000-0000-0000-0000-000000000005'::uuid, 'medico2@triage.test',     'Dr. Carlos Medina'),
-  ('a0000000-0000-0000-0000-000000000006'::uuid, 'medico3@triage.test',     'Dra. Paola Ortiz')
+  ('a0000000-0000-0000-0000-000000000006'::uuid, 'medico3@triage.test',     'Dra. Paola Ortiz'),
+  ('a0000000-0000-0000-0000-000000000007'::uuid, 'superadmin@triage.mx',    'Super administrador')
 ) as u (id, email, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -56,7 +58,7 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
        jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
        now(), now(), now()
 from auth.users u
-where u.email like '%@triage.test';
+where u.email like '%@triage.test' or u.email = 'superadmin@triage.mx';
 
 -- Sin auth.uid() el guard de profiles deja cambiar rol/hospital/unidad.
 update public.profiles p set role = v.role::public.user_role, hospital_id = v.hospital_id, ambulance_unit_id = v.unit_id
@@ -66,9 +68,15 @@ from (values
   ('a0000000-0000-0000-0000-000000000003'::uuid, 'paramedico', null,                                    'c0000000-0000-0000-0000-000000000002'::uuid),
   ('a0000000-0000-0000-0000-000000000004'::uuid, 'medico',     'b0000000-0000-0000-0000-000000000001'::uuid, null),
   ('a0000000-0000-0000-0000-000000000005'::uuid, 'medico',     'b0000000-0000-0000-0000-000000000001'::uuid, null),
-  ('a0000000-0000-0000-0000-000000000006'::uuid, 'medico',     'b0000000-0000-0000-0000-000000000002'::uuid, null)
+  ('a0000000-0000-0000-0000-000000000006'::uuid, 'medico',     'b0000000-0000-0000-0000-000000000002'::uuid, null),
+  ('a0000000-0000-0000-0000-000000000007'::uuid, 'admin',      null,                                    null)
 ) as v (id, role, hospital_id, unit_id)
 where p.id = v.id;
+
+-- La cuenta protegida del sistema (ver 20261130130000_super_admin.sql). En la
+-- nube no hay seed: la crea tool/ensure_super_admin.dart con los datos del .env.
+update public.profiles set is_super_admin = true
+where id = 'a0000000-0000-0000-0000-000000000007';
 
 -- Incidentes ----------------------------------------------------------------
 insert into public.incidents (id, generated_title, description, emergency_type, location, status, created_by, closed_at, created_at) values

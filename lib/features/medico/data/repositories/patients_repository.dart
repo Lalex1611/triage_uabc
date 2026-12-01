@@ -166,7 +166,32 @@ class PatientsRepository {
       Map<String, dynamic>.from(row),
       photoUrls: photoUrls,
       classifiedAt: classifiedAt,
+      transferredBy: await _fetchTransferParamedicName(patientId),
     );
+  }
+
+  /// Paramédico que envió al paciente al hospital: el último que lo pasó a
+  /// «trasladando». No tiene que ser quien lo registró (cualquier ambulancia
+  /// puede continuar la atención de un paciente), y si el traslado se reenvía
+  /// cuenta el más reciente. Null si no se encuentra
+  Future<String?> _fetchTransferParamedicName(String patientId) async {
+    try {
+      final row = await _c
+          .from('patient_state_history')
+          .select('actor:profiles!actor_id ( full_name )')
+          .eq('patient_id', patientId)
+          .eq('new_status', 'trasladando')
+          .eq('actor_role', 'paramedico')
+          .contains('changed_fields', ['status'])
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final actor = row?['actor'];
+      final name = actor is Map ? (actor['full_name'] as String?)?.trim() : null;
+      return name == null || name.isEmpty ? null : name;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Guarda los datos editables de un paciente en sala (nombre, datos
