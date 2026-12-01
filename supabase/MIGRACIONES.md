@@ -61,6 +61,7 @@ corregir algo se crea una nueva.
 | 39 | `20261130210000_unit_responsible_on_deactivate.sql` | Si se desactiva al paramédico responsable de una unidad, deja de ser responsable pero sigue en su personal; limpia los casos existentes |
 | 40 | `20261130220000_admin_password_byte_limit.sql` | La contraseña de las RPC del panel se limita a 72 bytes (lo que usa bcrypt) en lugar de 72 caracteres |
 | 41 | `20261130230000_admin_update_user_checks.sql` | admin_update_user rechaza un usuario nulo, cierra las sesiones en cada desactivación y bloquea las unidades antes que el perfil |
+| 42 | `20261130240000_super_admin_no_ban.sql` | El super administrador no se puede bloquear (ban) en Supabase Auth, ni desde el panel ni con la llave de servicio; desbloquearlo sí |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
@@ -251,3 +252,4 @@ administrador).
 | 2026-11-30 | 39 (`20261130210000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 40 (`20261130220000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 41 (`20261130230000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 42 (`20261130240000`) | Supabase local de Munin0 (`migration up`) |
