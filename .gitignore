@@ -1,6 +1,8 @@
 # Credenciales locales Supabase (plantilla: supabase.define.example.json)
 supabase.define.json
 .env
+.env.*
+!.env.example
 assets/supabase_runtime.json
 
 # Documentación SRS en PDF (local; no subir al repositorio)
