@@ -237,6 +237,30 @@ void main() {
     expect(repo.saved!['responsible'], 'p3');
   });
 
+  testWidgets('un responsable inactivo no se muestra ni se envía', (
+    tester,
+  ) async {
+    const unit = AdminAmbulanceUnit(
+      id: 'u1',
+      numeroEconomico: 'CRT-101',
+      isActive: true,
+      responsibleId: 'p3',
+      responsibleName: 'Pedro Responsable',
+      members: [
+        AdminUnitMember(
+          id: 'p3',
+          fullName: 'Pedro Responsable',
+          email: 'pedro@triage.test',
+          isActive: false,
+        ),
+      ],
+    );
+    final repo = await _pump(tester, unit: unit);
+    expect(find.text('Sin responsable'), findsOneWidget);
+    await _tap(tester, 'Guardar cambios');
+    expect(repo.saved!['responsible'], isNull);
+  });
+
   test('catálogo de tipos', () {
     expect(
       AdminAmbulanceCatalog.optionFor('urgencias básicas'),

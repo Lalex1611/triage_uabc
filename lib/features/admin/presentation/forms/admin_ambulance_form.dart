@@ -65,7 +65,14 @@ class _AdminAmbulanceFormState extends State<AdminAmbulanceForm>
   late final List<String> _extraEquipment =
       AdminAmbulanceCatalog.extraEquipment(_equipment);
   late final List<AdminUnitMember> _members = [...?_u?.members];
-  late String? _responsibleId = _u?.responsibleId;
+
+  /// Solo un miembro activo puede ser responsable (la base lo exige); si el
+  /// actual está inactivo se empieza sin responsable, que es lo que se ve y lo
+  /// que se guarda
+  late String? _responsibleId = _members
+      .where((m) => m.isActive && m.id == _u?.responsibleId)
+      .firstOrNull
+      ?.id;
   late bool _isActive = _u?.isActive ?? true;
 
   bool get _membersChanged {
@@ -344,9 +351,7 @@ class _AdminAmbulanceFormState extends State<AdminAmbulanceForm>
               optionLabel: (id) => id == null
                   ? 'Sin responsable'
                   : activeMembers.firstWhere((m) => m.id == id).displayName,
-              value: activeMembers.any((m) => m.id == _responsibleId)
-                  ? _responsibleId
-                  : null,
+              value: _responsibleId,
               enabled: activeMembers.isNotEmpty,
               hint: activeMembers.isEmpty
                   ? 'Agrega paramédicos para elegir uno'
