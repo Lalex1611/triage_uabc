@@ -147,6 +147,7 @@ class _StatTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: '${stat.count} ${stat.label}',
+      onTap: stat.onTap,
       excludeSemantics: true,
       child: Material(
         color: selected ? TriageColors.surface : TriageColors.overlayOnAccent,
