@@ -1,3 +1,5 @@
+import 'package:sistema_triage/shared/domain/hospital_reception_kind.dart';
+
 /// Capacidad de urgencias del hospital (mockup 13). Null = sin capturar.
 class MedicoHospitalCapacity {
   final int? shockBedsFree;
@@ -75,12 +77,9 @@ class MedicoProfileSummary {
     required this.shift,
   });
 
-  /// "Urgencias" / "Consulta regular" según `hospitals.center_kind`
-  static String? areaLabelOf(String? centerKind) => switch (centerKind) {
-    'urgencias' => 'Urgencias',
-    'consulta_regular' => 'Consulta regular',
-    _ => null,
-  };
+  /// "Urgencias", "Consulta general", "Pediatría"… según `hospitals.center_kind`
+  static String? areaLabelOf(String? centerKind) =>
+      HospitalReceptionKind.fromDb(centerKind)?.label;
 
   /// "Hospital General de Tijuana · Urgencias" (encabezados del médico)
   static String hospitalLabel(String name, String? areaLabel) =>

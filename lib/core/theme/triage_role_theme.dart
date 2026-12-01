@@ -35,6 +35,12 @@ class TriageRoleTheme extends ThemeExtension<TriageRoleTheme> {
     accentShadow: TriageShadows.hospitalButton,
   );
 
+  static const admin = TriageRoleTheme(
+    accent: TriageColors.adminAccent,
+    soft: TriageColors.adminSoft,
+    accentShadow: TriageShadows.adminButton,
+  );
+
   @override
   TriageRoleTheme copyWith({
     Color? accent,
