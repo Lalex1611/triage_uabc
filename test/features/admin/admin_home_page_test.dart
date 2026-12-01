@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sistema_triage/features/admin/data/repositories/admin_repository.dart';
@@ -45,7 +47,26 @@ class _FakeAdminRepository extends AdminRepository {
     ),
   ];
   final created = <Map<String, Object?>>[];
+  final updated = <Map<String, Object?>>[];
   Object? createError;
+
+  @override
+  Future<void> updateUser({
+    required String userId,
+    required String fullName,
+    required AdminAssignableRole role,
+    required bool isActive,
+    String? hospitalId,
+    String? ambulanceUnitId,
+  }) async {
+    updated.add({
+      'userId': userId,
+      'role': role,
+      'isActive': isActive,
+      'hospitalId': hospitalId,
+      'ambulanceUnitId': ambulanceUnitId,
+    });
+  }
 
   @override
   Future<List<AdminUser>> fetchUsers() async => List.of(users);
@@ -93,23 +114,45 @@ class _FakeAdminRepository extends AdminRepository {
   }
 }
 
-Future<_FakeAdminRepository> _pumpPage(
+/// Cada `fetchUsers` queda pendiente hasta que la prueba lo completa
+class _GatedUsersRepository extends _FakeAdminRepository {
+  final pending = <Completer<List<AdminUser>>>[];
+
+  @override
+  Future<List<AdminUser>> fetchUsers() {
+    final c = Completer<List<AdminUser>>();
+    pending.add(c);
+    return c.future;
+  }
+}
+
+Future<T> _pumpPage<T extends _FakeAdminRepository>(
   WidgetTester tester, {
   String currentUserId = 'admin-1',
+  T? repository,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(900, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final repo = _FakeAdminRepository();
+  final repo = repository ?? _FakeAdminRepository() as T;
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(extensions: const [TriageRoleTheme.admin]),
       home: AdminHomePage(repository: repo, currentUserId: currentUserId),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
   return repo;
 }
+
+AdminUser _user(String id, String name) => AdminUser(
+  id: id,
+  email: '$id@triage.test',
+  fullName: name,
+  roleValue: 'medico',
+  isActive: true,
+);
 
 /// Campo del rediseño por su etiqueta visible (va fuera del `InputDecorator`)
 Finder _field(String label) => find.ancestor(
@@ -266,6 +309,82 @@ void main() {
     await _enter(tester, 'Contraseña inicial', 'OtraClave123');
     await tester.pump();
     expect(find.text(card), findsNothing);
+  });
+
+  testWidgets('los contadores filtran con el lector de pantalla', (
+    tester,
+  ) async {
+    await _pumpPage<_FakeAdminRepository>(tester);
+    expect(find.text('Dra. Sofía Ramírez'), findsOneWidget);
+
+    tester.semantics.tap(find.semantics.byLabel('1 Inactivos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paramédico Dado de Baja'), findsOneWidget);
+    expect(find.text('Dra. Sofía Ramírez'), findsNothing);
+  });
+
+  testWidgets(
+    'una carga anterior que termina tarde no pisa a la más reciente',
+    (tester) async {
+      final repo = await _pumpPage(
+        tester,
+        repository: _GatedUsersRepository(),
+        settle: false,
+      );
+      await tester.pump();
+      expect(repo.pending, hasLength(1));
+
+      // Se refresca mientras la primera carga sigue pendiente
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(repo.pending, hasLength(2));
+
+      repo.pending[1].complete([_user('nuevo', 'Lista reciente')]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      repo.pending[0].complete([_user('viejo', 'Lista vieja')]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Lista reciente'), findsOneWidget);
+      expect(find.text('Lista vieja'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
+  testWidgets('el hospital inactivo del médico se muestra y se conserva', (
+    tester,
+  ) async {
+    final repo = _FakeAdminRepository()
+      ..users.add(
+        const AdminUser(
+          id: 'med-2',
+          email: 'medico2@triage.test',
+          fullName: 'Dr. Hospital Cerrado',
+          roleValue: 'medico',
+          isActive: true,
+          hospitalId: 'h2',
+          hospitalName: 'Hospital Cerrado',
+        ),
+      );
+    await _pumpPage(tester, repository: repo);
+
+    await tester.tap(find.text('Dr. Hospital Cerrado'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hospital Cerrado (inactivo)'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Guardar cambios'));
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pumpAndSettle();
+
+    expect(repo.updated.single['userId'], 'med-2');
+    expect(repo.updated.single['hospitalId'], 'h2');
   });
 
   testWidgets('un paramédico pide unidad y el error del servidor se muestra', (
