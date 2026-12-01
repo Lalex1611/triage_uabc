@@ -303,6 +303,12 @@ class _AdminUserFormState extends State<AdminUserForm>
                 obscureText: true,
                 textInputAction: TextInputAction.next,
                 validator: AdminFormValidators.password,
+                // Si se edita, la tarjeta ya no muestra la que se guardará
+                onChanged: (v) {
+                  if (_generated != null && v != _generated) {
+                    setState(() => _generated = null);
+                  }
+                },
               ),
               adminFieldGap,
               TriageField(

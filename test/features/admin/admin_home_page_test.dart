@@ -250,6 +250,24 @@ void main() {
     expect(find.text('Personal · 5'), findsOneWidget);
   });
 
+  testWidgets('si se edita la contraseña generada, la tarjeta desaparece', (
+    tester,
+  ) async {
+    await _pumpPage(tester);
+    await tester.tap(find.text('+ Nuevo usuario'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Generar contraseña'));
+    await tester.tap(find.text('Generar contraseña'));
+    await tester.pumpAndSettle();
+    const card = 'Contraseña generada · compártela con la persona';
+    expect(find.text(card), findsOneWidget);
+
+    await _enter(tester, 'Contraseña inicial', 'OtraClave123');
+    await tester.pump();
+    expect(find.text(card), findsNothing);
+  });
+
   testWidgets('un paramédico pide unidad y el error del servidor se muestra', (
     tester,
   ) async {
