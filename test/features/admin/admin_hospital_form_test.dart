@@ -160,6 +160,26 @@ void main() {
     expect(repo.saved!['kind'], HospitalReceptionKind.pediatria);
   });
 
+  testWidgets('al editar un hospital sin tipo lo guarda sin tipo', (
+    tester,
+  ) async {
+    final repo = await _pump(
+      tester,
+      hospital: const AdminHospital(
+        id: 'h2',
+        name: 'Clínica sin tipo',
+        isActive: true,
+      ),
+    );
+
+    expect(find.text('Sin especificar'), findsWidgets);
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pumpAndSettle();
+
+    _expectClosedOverHome(repo);
+    expect(repo.saved!['kind'], isNull);
+  });
+
   test('tipos de recepción y su etiqueta en el encabezado del médico', () {
     expect(
       HospitalReceptionKind.fromDb('consulta_regular'),

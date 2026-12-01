@@ -89,8 +89,11 @@ class _AdminHospitalFormState extends State<AdminHospitalForm>
   late final _name = TextEditingController(text: _h?.name);
   late final _address = TextEditingController(text: _h?.address);
   late final _phone = TextEditingController(text: _h?.contactPhone);
-  late HospitalReceptionKind? _kind =
-      _h?.kind ?? HospitalReceptionKind.urgencias;
+
+  /// Urgencias por defecto solo al crear; al editar se respeta «sin tipo»
+  late HospitalReceptionKind? _kind = _h == null
+      ? HospitalReceptionKind.urgencias
+      : _h.kind;
   late _Sector _sector = _Sector.of(_h?.isPublic);
   late bool _isActive = _h?.isActive ?? true;
   late double? _lat = _h?.latitude;
@@ -183,10 +186,10 @@ class _AdminHospitalFormState extends State<AdminHospitalForm>
               textInputAction: TextInputAction.next,
             ),
             adminFieldGap,
-            TriageSelectField<HospitalReceptionKind>(
+            TriageSelectField<HospitalReceptionKind?>(
               label: 'Tipo de recepción',
-              options: HospitalReceptionKind.values,
-              optionLabel: (k) => k.label,
+              options: [null, ...HospitalReceptionKind.values],
+              optionLabel: (k) => k?.label ?? 'Sin especificar',
               value: _kind,
               onChanged: (k) => setState(() => _kind = k),
             ),
