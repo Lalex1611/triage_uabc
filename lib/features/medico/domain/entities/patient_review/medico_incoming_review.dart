@@ -80,6 +80,9 @@ class MedicoIncomingReview {
     List<String> photoUrls = const [],
     DateTime? classifiedAt,
     DateTime? now,
+
+    /// Paramédico que hizo el traslado; sin él se usa a quien registró al paciente
+    String? transferredBy,
   }) {
     final demo = row['demographics'] is Map
         ? Map<String, dynamic>.from(row['demographics'] as Map)
@@ -118,7 +121,7 @@ class MedicoIncomingReview {
       emergencyTypeLabel: emergencyType == null
           ? null
           : EmergencyCatalog.nameFor(emergencyType),
-      paramedicName: _text(creator?['full_name']),
+      paramedicName: _text(transferredBy) ?? _text(creator?['full_name']),
       unitCode: _text(unit?['numero_economico']),
       classifiedAt:
           classifiedAt ??
