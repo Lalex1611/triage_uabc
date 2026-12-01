@@ -73,6 +73,7 @@ class _CheckBox extends StatelessWidget {
     return Semantics(
       checked: checked,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: TriageTapCard(
         onTap: onTap,
