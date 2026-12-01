@@ -58,6 +58,7 @@ corregir algo se crea una nueva.
 | 36 | `20261130180000_super_admin_guard_without_jwt.sql` | La protección del super administrador también aplica desde el SQL Editor y la llave de servicio (sin JWT): no se le puede quitar la marca, desactivar ni cambiar de rol |
 | 37 | `20261130190000_admin_password_reset_lock.sql` | El cambio de contraseña desde el panel bloquea el perfil antes de comprobar el rol, para que no gane una carrera contra un ascenso a administrador |
 | 38 | `20261130200000_admin_password_reset_own_sessions.sql` | Al cambiar la contraseña propia desde el panel se cierran las demás sesiones y solo se conserva la actual |
+| 39 | `20261130210000_unit_responsible_on_deactivate.sql` | Si se desactiva al paramédico responsable de una unidad, deja de ser responsable pero sigue en su personal; limpia los casos existentes |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
@@ -245,3 +246,4 @@ administrador).
 | 2026-11-30 | 36 (`20261130180000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 37 (`20261130190000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 38 (`20261130200000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 39 (`20261130210000`) | Supabase local de Munin0 (`migration up`) |
