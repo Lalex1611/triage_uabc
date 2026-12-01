@@ -114,6 +114,7 @@ class _AdminHospitalFormState extends State<AdminHospitalForm>
   }
 
   Future<void> _chooseLocation() async {
+    if (busy) return;
     final picked = await widget.pickLocation(
       context,
       _lat ?? _defaultLat,
@@ -200,6 +201,7 @@ class _AdminHospitalFormState extends State<AdminHospitalForm>
             adminFieldGap,
             _LocationTile(
               hasLocation: _lat != null && _lng != null,
+              enabled: !busy,
               onChoose: _chooseLocation,
               onClear: () => setState(() {
                 _lat = null;
@@ -262,11 +264,16 @@ class _AdminHospitalFormState extends State<AdminHospitalForm>
 class _LocationTile extends StatelessWidget {
   const _LocationTile({
     required this.hasLocation,
+    required this.enabled,
     required this.onChoose,
     required this.onClear,
   });
 
   final bool hasLocation;
+
+  /// Desactivada mientras se guarda: abrir el mapa encima de la hoja haría que
+  /// el cierre tras guardar alcanzara al mapa
+  final bool enabled;
   final VoidCallback onChoose;
   final VoidCallback onClear;
 
@@ -284,7 +291,7 @@ class _LocationTile extends StatelessWidget {
         ),
         const SizedBox(height: TriageSpacing.sm),
         TriageTapCard(
-          onTap: onChoose,
+          onTap: enabled ? onChoose : null,
           color: tone.background,
           child: Row(
             children: [
@@ -326,7 +333,7 @@ class _LocationTile extends StatelessWidget {
             ],
           ),
         ),
-        if (hasLocation)
+        if (hasLocation && enabled)
           Align(
             alignment: Alignment.centerRight,
             child: TriageSectionAction(

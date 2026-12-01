@@ -53,11 +53,22 @@ mixin AdminFormSubmit<T extends StatefulWidget> on State<T> {
     });
     try {
       await action();
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) _closeOwnRoute();
     } catch (e) {
       if (mounted) setState(() => error = AdminRepository.errorMessage(e));
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// Cierra solo la ruta de la hoja, aunque haya otra encima (mapa, diálogo),
+  /// para que el resultado `true` no lo reciba una ruta ajena
+  void _closeOwnRoute() {
+    final route = ModalRoute.of(context);
+    if (route == null || route.isCurrent) {
+      Navigator.pop(context, true);
+    } else if (route.isActive) {
+      Navigator.removeRoute(context, route, true);
     }
   }
 }

@@ -92,6 +92,7 @@ class _AdminAmbulanceFormState extends State<AdminAmbulanceForm>
   });
 
   Future<void> _emptyUnit() async {
+    if (busy) return;
     final confirmed = await showTriageConfirm(
       context,
       icon: const TriageMessageIcon(
@@ -113,6 +114,7 @@ class _AdminAmbulanceFormState extends State<AdminAmbulanceForm>
   }
 
   Future<void> _addMember() async {
+    if (busy) return;
     final inUnit = {for (final m in _members) m.id};
     final candidates = [
       for (final u in widget.users)
