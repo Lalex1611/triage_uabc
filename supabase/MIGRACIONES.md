@@ -59,6 +59,7 @@ corregir algo se crea una nueva.
 | 37 | `20261130190000_admin_password_reset_lock.sql` | El cambio de contraseña desde el panel bloquea el perfil antes de comprobar el rol, para que no gane una carrera contra un ascenso a administrador |
 | 38 | `20261130200000_admin_password_reset_own_sessions.sql` | Al cambiar la contraseña propia desde el panel se cierran las demás sesiones y solo se conserva la actual |
 | 39 | `20261130210000_unit_responsible_on_deactivate.sql` | Si se desactiva al paramédico responsable de una unidad, deja de ser responsable pero sigue en su personal; limpia los casos existentes |
+| 40 | `20261130220000_admin_password_byte_limit.sql` | La contraseña de las RPC del panel se limita a 72 bytes (lo que usa bcrypt) en lugar de 72 caracteres |
 
 La #29 requiere la app que usa la RPC por ruta al agregar fotos en la creación
 en línea de incidentes. Las versiones que reemplazan la lista recibirán un error
@@ -247,3 +248,4 @@ administrador).
 | 2026-11-30 | 37 (`20261130190000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 38 (`20261130200000`) | Supabase local de Munin0 (`migration up`) |
 | 2026-11-30 | 39 (`20261130210000`) | Supabase local de Munin0 (`migration up`) |
+| 2026-11-30 | 40 (`20261130220000`) | Supabase local de Munin0 (`migration up`) |

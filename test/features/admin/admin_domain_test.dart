@@ -26,6 +26,9 @@ void main() {
       expect(AdminFormValidators.password('1234567'), isNotNull);
       expect(AdminFormValidators.password('12345678'), isNull);
       expect(AdminFormValidators.password('x' * 73), isNotNull);
+      expect(AdminFormValidators.password('x' * 72), isNull);
+      // 40 caracteres pero 80 bytes: bcrypt la truncaría
+      expect(AdminFormValidators.password('ñ' * 40), isNotNull);
     });
 
     test('confirmación', () {

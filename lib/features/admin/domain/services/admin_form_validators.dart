@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Validaciones de los formularios del panel de administración
 ///
 /// Repiten en la app las reglas de las RPC `admin_*` para avisar antes de
@@ -6,7 +8,9 @@ class AdminFormValidators {
   AdminFormValidators._();
 
   static const int minPasswordLength = 8;
-  static const int maxPasswordLength = 72;
+
+  /// En bytes UTF-8: bcrypt ignora lo que pase de 72 bytes
+  static const int maxPasswordBytes = 72;
 
   static final RegExp _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -28,8 +32,8 @@ class AdminFormValidators {
     if (v.length < minPasswordLength) {
       return 'Usa al menos $minPasswordLength caracteres';
     }
-    if (v.length > maxPasswordLength) {
-      return 'Usa como máximo $maxPasswordLength caracteres';
+    if (utf8.encode(v).length > maxPasswordBytes) {
+      return 'Es demasiado larga: usa menos caracteres (los acentos y emojis cuentan doble o más)';
     }
     return null;
   }
