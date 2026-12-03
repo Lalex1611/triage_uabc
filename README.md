@@ -1,72 +1,134 @@
 # Sistema Triage
 
-Un sistema de gestión de emergencias médicas diseñado para coordinar la atención de pacientes desde el sitio del incidente hasta su ingreso en el hospital.
+Sistema de gestión de emergencias médicas que coordina la atención de pacientes desde el sitio del incidente hasta su ingreso al hospital, y permite a los familiares consultar el estado de un paciente.
 
 ## Características Principales
 
-*   **Aplicación Móvil**: Desarrollada en Flutter, con un diseño optimizado para operar en situaciones de emergencia.
-*   **Gestión en Tiempo Real**: Sincronización de incidentes y estado de pacientes mediante Supabase Realtime.
-*   **Geolocalización**: Mapeo de incidentes y pacientes en el sitio utilizando PostGIS.
-*   **Modo Offline**: Capacidad de registro sin conexión a internet y sincronización automática al recuperar la conectividad.
-*   **Códigos QR**: Generación de códigos únicos para facilitar la entrega de pacientes en el hospital.
+*   **Aplicación móvil** en Flutter (Android e iOS), con una interfaz pensada para operar en situaciones de emergencia.
+*   **Flujo completo del paciente**: un paramédico crea un incidente, registra a sus víctimas con triage en sitio y las envía a un hospital; el médico las recibe, puede rechazar un traslado y da el alta.
+*   **Tiempo real**: los incidentes, los pacientes y las notificaciones se publican con Supabase Realtime.
+*   **Geolocalización**: mapa de incidentes y pacientes con PostGIS y OpenStreetMap.
+*   **Consulta por código**: cada paciente tiene un código corto (con QR) que el familiar usa, sin crear cuenta, para ver su estado y el hospital donde está.
+*   **Notificaciones dentro de la app** para paramédicos y médicos (traslado en camino, traslado cancelado, nuevo registro en el hospital).
+*   <!-- Confirmar alcance --> **Modo offline**: el esquema está preparado para registro sin conexión y sincronización (`sync_client_id`).
+
+## Roles
+
+| Rol | Qué hace |
+|---|---|
+| `paramedico` | Crea incidentes, registra y clasifica pacientes, los envía a un hospital |
+| `medico` | Ve solo los pacientes enviados a su hospital, los recibe, rechaza traslados, registra ingresos directos y da el alta |
+| `admin` | Gestiona hospitales y ambulancias y asigna rol y hospital a los usuarios |
+| `consulta_externa` | Cuenta sin permisos; los familiares consultan por código sin iniciar sesión |
+
+Todo usuario nuevo nace como `consulta_externa`; un administrador le asigna su rol.
 
 ## Arquitectura de la Aplicación (Frontend)
 
-El proyecto intenta implementar Clean Architecture. El directorio `lib/` se estructura de la siguiente manera:
+El proyecto implementa Clean Architecture. El directorio `lib/` se estructura así:
 
-*   **`core/`**: Constantes globales, manejo de sesiones y configuración del enrutador.
-*   **`features/`**: Módulos divididos según el rol:
-    *   **`paramedico/`**: Creación de incidentes, registro de múltiples víctimas y triage en sitio.
-    *   **`medico/`**: Recepción hospitalaria, confirmación de altas y notificaciones de traslados.
-    *   **`consulta_externa/`**: Ingreso y clasificación de pacientes por cuenta propia.
-    *   **`auth/`**: Autenticación de los usuarips y accesos
+*   **`core/`**: configuración de entorno, sesión, enrutador, tokens del tema y utilidades de adaptación a pantalla.
+*   **`shared/`**: sistema de diseño (componentes `Triage*`) y enumeraciones de dominio compartidas por varios roles.
+*   **`features/`**: módulos por rol, cada uno con sus capas `domain/`, `data/` y `presentation/`:
+    *   **`paramedico/`**: incidentes, registro de múltiples víctimas, triage en sitio, mapa y notificaciones.
+    *   **`medico/`**: recepción hospitalaria, rechazo de traslados, altas, ingresos directos y notificaciones.
+    *   **`consulta_externa/`**: consulta pública del estado de un paciente mediante su código.
+    *   **`auth/`**: inicio de sesión y roles de usuario.
+    *   **`admin/`**: gestión de usuarios y catálogos (pendiente).
 
-En la guía de arquitectura viene más info [Guía de Arquitectura del Frontend](./ARCHITECTURE_GUIDE.md).
+Más detalle en la [Guía de Arquitectura del Frontend](./ARCHITECTURE.md). El sistema de diseño y la lista de componentes están en el `README.md` de `lib/shared/widgets/`.
 
 ## Arquitectura del Backend
 
-El backend se basa en Supabase:
+El backend es Supabase:
 
-*   **PostgreSQL**: Base de datos principal.
-*   **Autenticación**: Gestión de sesiones de usuarios por roles.
-*   **Storage**: Almacenamiento de fotografías.
-*   **Edge Functions** (Aun no implementadas): Lógica de servidor en Dart para notificaciones.
-*   **Seguridad por RLS (Row Level Security)**: Reglas de acceso y edición a nivel de base de datos.
+*   **PostgreSQL + PostGIS**: base de datos principal y ubicaciones.
+*   **Autenticación**: sesiones y roles de usuario.
+*   **Seguridad por RLS (Row Level Security)**: las reglas de acceso viven en la base de datos, no en la app.
+*   **Funciones (RPC) y triggers**: las operaciones sensibles (crear códigos de consulta, cancelar traslados, fijar la unidad del paramédico), la máquina de estados del paciente, el historial de cambios y las notificaciones se ejecutan en la base de datos.
+*   **Storage**: fotografías en buckets privados (`patient_photos` e `incident_photos`).
+*   **Realtime**: publicación de cambios en incidentes, pacientes y notificaciones.
+*   **Edge Functions** (aún no implementadas): lógica de servidor en TypeScript (Deno), por ejemplo para notificaciones push.
 
-Para mas detalles se puede consultar la [Guía de Arquitectura del Backend](./BACKEND_ARCHITECTURE.md).
+Más detalle en la sección de backend de la [Guía de Arquitectura](./ARCHITECTURE.md#7-backend-y-base-de-datos-supabase).
 
 ## Desarrollo Local
 
-### 1. Requisitos Previos
-*   Flutter SDK.
-*   Proyecto configurado en Supabase.
+### 1. Requisitos
+*   Flutter SDK (la misma versión que usa el equipo: `flutter --version`).
+*   Un proyecto de Supabase con las migraciones aplicadas (ver más abajo).
+*   Para iOS: un Mac con Xcode y una cuenta de desarrollador de Apple.
+*   Opcional: [Supabase CLI](https://supabase.com/docs/guides/cli) y Docker, para una base local de pruebas.
 
-### 2. Configuración de Entorno
-El proyecto carga las credenciales desde un archivo JSON ubicado en los assets, es necesario modificar el archivo `assets/supabase_runtime.json` con las claves correspondientes de Supabase:
+### 2. Configuración de entorno
+La aplicación lee la URL y la llave pública de Supabase de `assets/supabase_runtime.json`. Ese archivo **no se versiona**: copia la plantilla y rellénala.
+
+```bash
+cp supabase.define.example.json assets/supabase_runtime.json
+```
+
 ```json
 {
-  "SUPABASE_URL": "url_de_supabase",
-  "SUPABASE_ANON_KEY": "llave_anonima"
+  "SUPABASE_URL": "https://tu-proyecto.supabase.co",
+  "SUPABASE_ANON_KEY": "tu_llave_publica"
 }
 ```
 
+> Usa **solo** la llave pública (`anon` o `publishable`). La `service_role` y las llaves `sb_secret_` nunca van en la app ni en el repositorio.
+
+<!-- Confirmar con SupabaseEnv si --dart-define tiene prioridad sobre el archivo -->
+También pueden pasarse con `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`.
+
 ### 3. Ejecución
-Instalar dependencias:
 ```bash
 flutter pub get
-```
-
-Ejecutar la aplicación:
-```bash
 flutter run
 ```
 
+Para probar una versión de producción en un dispositivo: `flutter run --release`.
+
+### 4. iOS
+Con la carpeta `ios/` ya incluida:
+
+1. Abre `ios/Runner.xcworkspace` en Xcode, elige tu equipo en *Signing & Capabilities* y revisa el Bundle ID.
+2. Conecta el dispositivo y activa el **Modo desarrollador** (*Ajustes → Privacidad y seguridad*). Solo aparece después de emparejar el dispositivo con Xcode.
+3. Ejecuta `flutter run --release -d <id-del-dispositivo>`.
+4. Para repartir la app a probadores: `flutter build ipa --release` y subir el `.ipa` a TestFlight.
+
+El `Info.plist` debe incluir los textos de permiso de cámara, galería y ubicación.
+
 ## Pruebas Visuales
 
-En la carpeta test podemos encontrar diseños visuales de las pantallas de la aplicación. Estos fueron creados para ayudar al desarrollo y diseño del frontend.
+La carpeta `test/` contiene sandboxes visuales de componentes y pantallas, con datos simulados e interruptores de rol y de texto al 200 %. Se ejecutan con, por ejemplo:
 
-## Migración de la base de datos (si es necesario)
+```bash
+flutter run -t test/shared/widgets/triage_chip_visual_test.dart
+```
 
-Si es necesario migrar la base de datos (ahora mismo se encuentra en una Supabase) se incluyen los esquemas de la base de datos en `supabase/migrations/`, estos se encuentran en orden cronólogico y fueron implementadas conforme era necesario realizar ajustes y mejoras a la base de datos. Con esto se puede replicar la base de datos en un nuevo proyecto (Siempre y cuando el proveedor utilice PostgreSQL). Además de esto, muchas de las funciones de backend para comunicarse con supabase están basadas en funciones ya creadas para trabajar con la misma, por lo que sería necesario adaptar estas funciones a la nueva base de datos (no sería mucho retrabajo ya que al trabajar con una clean architecture se separa completamente la lógica de las consultas con la lógica de la interfaz)
+## Base de datos y migraciones
 
+El esquema está en `supabase/migrations/`, dividido por responsabilidad y en orden de ejecución: extensiones y tipos, tablas, funciones auxiliares, triggers, políticas RLS, RPC, y Storage con Realtime. Los cambios nuevos se agregan como **migraciones nuevas** con fecha posterior; una migración ya aplicada no se edita.
 
+**Aplicarlas en un proyecto de Supabase en la nube:**
+```bash
+supabase login
+supabase link --project-ref <ref-del-proyecto>
+supabase db push
+```
+
+**Probar con una base local (Docker):**
+```bash
+supabase start
+supabase db reset
+```
+
+> `supabase db reset --linked` borra todos los datos del proyecto en la nube. Úsalo solo en el proyecto de desarrollo, nunca en producción.
+
+**Primer administrador.** Después de aplicar las migraciones, regístrate desde Authentication y asigna el rol en el editor SQL:
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'tu@correo.com');
+```
+Los hospitales y las ambulancias se crean con una cuenta admin o por SQL.
+
+**Portabilidad.** Las migraciones usan funciones propias de Supabase (`auth.users`, `auth.uid()`, `storage.*` y la publicación `supabase_realtime`), así que no basta con cualquier proveedor de PostgreSQL: el destino debe ser Supabase (en la nube o autoalojado). Si se migrara a otro backend, habría que reescribir las políticas, las RPC y los repositorios de `data/`. Como la app usa Clean Architecture, ese cambio se concentra en la capa `data/` y no afecta a la interfaz.
